@@ -1,28 +1,28 @@
 package org.example.greeterservice;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.reactive.function.client.WebClient;
 
 @RestController
 @RequestMapping("/api/greet")
 public class GreetController {
+    private final WebClient timeServiceWebClient;
 
-    private final RestTemplate restTemplate;
-    private final String timeServiceUrl;
-
-    public GreetController(RestTemplate restTemplate,
-                           @Value("${time.service.url}") String timeServiceUrl) {
-        this.restTemplate = restTemplate;
-        this.timeServiceUrl = timeServiceUrl;
+    public GreetController(WebClient timeServiceWebClient) {
+        this.timeServiceWebClient = timeServiceWebClient;
     }
 
     @GetMapping
     public String greet(@RequestParam String name) {
-        String time = restTemplate.getForObject(timeServiceUrl, String.class);
+        String time = timeServiceWebClient
+                .get()
+                .retrieve()
+                .bodyToMono(String.class)
+                .block(); // keep it simple & blocking
+       
         String result = name + " " + time;
         System.out.println(result); // "console output"
         return result;
